@@ -1,0 +1,1205 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#1B5E20">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="AgriGPS">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>AgriGPS</title>
+<style>
+:root{
+  --g900:#1B5E20;--g800:#2E7D32;--g700:#388E3C;--g600:#43A047;
+  --g400:#66BB6A;--g200:#A5D6A7;--g100:#C8E6C9;--g50:#E8F5E9;
+  --earth:#5D4037;--text:#1A1A1A;--muted:#5C6B5E;
+  --border:#C8E6C9;--danger:#C62828;--dbg:#FFEBEE;--blue:#1565C0;
+  --shadow:0 2px 8px rgba(0,0,0,.12);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{min-height:100%;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  background:var(--g50);color:var(--text);font-size:14px;overscroll-behavior:none}
+
+/* INSTALL BANNER */
+#install-banner{display:none;background:var(--g800);color:#fff;padding:11px 16px;
+  align-items:center;gap:10px;border-bottom:1px solid var(--g900)}
+#install-banner.show{display:flex}
+#install-banner span{font-size:12px;line-height:1.4;flex:1}
+.btn-inst{background:var(--g400);color:var(--g900);border:none;border-radius:8px;
+  padding:7px 13px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+.btn-dismiss{background:none;border:none;color:rgba(255,255,255,.6);font-size:22px;cursor:pointer;padding:0 4px}
+
+/* HEADER */
+header{background:var(--g900);color:#fff;padding:13px 16px;
+  display:flex;align-items:center;justify-content:space-between;
+  position:sticky;top:0;z-index:200;box-shadow:0 2px 10px rgba(0,0,0,.3)}
+.hlogo{display:flex;align-items:center;gap:10px}
+.hlogo h1{font-size:19px;font-weight:700;letter-spacing:-.3px}
+.hlogo small{font-size:10px;color:var(--g200);letter-spacing:1.5px;text-transform:uppercase;display:block;margin-top:1px}
+.hright{display:flex;gap:6px;align-items:center}
+.hbadge{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);
+  border-radius:20px;padding:5px 12px;font-size:11px;color:var(--g100);
+  display:flex;align-items:center;gap:6px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--g400);animation:pulse 1.8s infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.8)}}
+.offline-badge{background:#E65100;border-radius:20px;padding:4px 10px;
+  font-size:10px;color:#fff;display:none;align-items:center;gap:5px}
+.offline-badge.show{display:flex}
+
+/* LAYOUT */
+.app{max-width:500px;margin:0 auto;padding:14px}
+
+/* PROGRESS */
+.progress-bar{background:#fff;border-radius:12px;border:1px solid var(--border);
+  padding:14px 18px;margin-bottom:14px;display:flex;position:relative}
+.prog-step{flex:1;text-align:center;position:relative}
+.prog-step:not(:last-child)::after{content:'';position:absolute;top:14px;left:50%;
+  width:100%;height:2px;background:var(--border);z-index:0}
+.prog-step.done:not(:last-child)::after{background:var(--g600)}
+.prog-dot{width:28px;height:28px;border-radius:50%;border:2px solid var(--border);
+  background:#fff;margin:0 auto 5px;display:flex;align-items:center;justify-content:center;
+  font-size:11px;font-weight:700;color:var(--muted);position:relative;z-index:1;transition:all .3s}
+.prog-step.active .prog-dot{background:var(--g800);border-color:var(--g800);color:#fff}
+.prog-step.done .prog-dot{background:var(--g600);border-color:var(--g600);color:#fff}
+.prog-label{font-size:10px;color:var(--muted);line-height:1.2}
+.prog-step.active .prog-label{color:var(--g800);font-weight:600}
+
+/* SECTIONS */
+.section{background:#fff;border-radius:14px;border:1px solid var(--border);
+  padding:18px;margin-bottom:14px;box-shadow:var(--shadow)}
+.stitle{font-weight:700;font-size:12px;color:var(--g800);text-transform:uppercase;
+  letter-spacing:1.5px;margin-bottom:15px;padding-bottom:9px;
+  border-bottom:1px solid var(--g50);display:flex;align-items:center;gap:8px}
+.sicon{width:20px;height:20px;background:var(--g50);border-radius:6px;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:12px}
+
+/* FORM */
+label{display:block;font-size:11px;color:var(--muted);letter-spacing:.8px;
+  text-transform:uppercase;margin-bottom:5px;font-weight:500}
+input,select{width:100%;padding:11px 13px;border:1.5px solid var(--border);
+  border-radius:9px;font-size:14px;color:var(--text);background:#fff;
+  transition:border-color .2s;outline:none;-webkit-appearance:none;appearance:none}
+input:focus,select:focus{border-color:var(--g600);box-shadow:0 0 0 3px rgba(67,160,71,.12)}
+input.err{border-color:var(--danger)}
+.frow{margin-bottom:13px}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.rel{position:relative}
+.rel input{padding-right:46px}
+.sfx{position:absolute;right:11px;top:50%;transform:translateY(-50%);
+  font-size:10px;background:var(--g100);color:var(--g800);border-radius:5px;
+  padding:2px 6px;font-weight:600;pointer-events:none}
+#culture-libre{display:none;margin-top:8px;border-color:var(--g600);background:var(--g50)}
+
+/* TABS */
+.gtabs{display:flex;gap:4px;background:var(--g50);border-radius:9px;padding:4px;margin-bottom:13px}
+.gtab{flex:1;padding:8px 4px;border:none;background:none;font-size:11px;font-weight:500;
+  color:var(--muted);cursor:pointer;border-radius:7px;transition:all .15s}
+.gtab.active{background:#fff;color:var(--g900);box-shadow:0 1px 5px rgba(0,0,0,.1)}
+
+/* GPS BOX */
+.gps-box{background:var(--g50);border:1px solid var(--border);border-radius:9px;
+  padding:10px 13px;margin-bottom:10px;font-size:12px;color:var(--muted);line-height:1.5;min-height:40px}
+.gps-box.ok{background:#E8F5E9;border-color:var(--g200);color:var(--g800)}
+.gps-box.err{background:var(--dbg);border-color:#FFCDD2;color:var(--danger)}
+.acc-chip{display:inline-flex;align-items:center;background:var(--g100);
+  color:var(--g800);border-radius:20px;padding:3px 9px;font-size:10px;font-weight:600;margin-top:4px}
+
+/* BUTTONS */
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;
+  padding:13px;border-radius:11px;font-size:14px;font-weight:600;
+  cursor:pointer;transition:all .18s;border:none;-webkit-user-select:none;user-select:none}
+.btn:active{transform:scale(.97)}
+.btn-gps{background:var(--g100);color:var(--g900);border:1.5px solid var(--g200);margin-top:4px}
+.btn-add{background:var(--g800);color:#fff;margin-top:11px}
+.btn-add:disabled{background:var(--border);color:var(--muted);cursor:not-allowed}
+.btn-calc{background:var(--g900);color:#fff;font-size:15px;padding:15px}
+.btn-email{background:var(--blue);color:#fff;padding:14px}
+.btn-print{background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.3);padding:11px;font-size:13px}
+.btn-img{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.2);padding:11px;font-size:13px}
+.btn-reset{background:none;color:var(--muted);border:1px solid var(--border);font-size:13px;padding:11px}
+.btn-row{display:flex;gap:8px;margin-top:8px}
+.btn-row .btn{flex:1}
+
+/* POINTS */
+#points-list{margin-top:12px}
+.nopt{text-align:center;padding:20px 0;color:var(--muted);font-size:12px;
+  border:1.5px dashed var(--border);border-radius:10px;background:var(--g50);line-height:1.8}
+.pt-item{display:flex;align-items:stretch;background:#fff;border:1.5px solid var(--border);
+  border-radius:10px;margin-bottom:8px;overflow:hidden;animation:si .2s ease}
+@keyframes si{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
+.pt-num{background:var(--g800);color:#fff;min-width:32px;
+  display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0}
+.pt-body{padding:9px 11px;flex:1;min-width:0}
+.pt-coords{font-size:12px;color:var(--text);font-weight:600}
+.pt-meta{font-size:10px;color:var(--muted);margin-top:2px}
+.pt-side{font-size:10px;color:var(--g700);background:var(--g50);
+  padding:2px 6px;border-radius:4px;display:inline-block;margin-top:3px}
+.pt-act{display:flex;flex-direction:column;justify-content:center;padding:0 6px;gap:4px}
+.pt-btn{background:none;border:none;cursor:pointer;border-radius:5px;
+  padding:3px 7px;font-size:13px;color:var(--muted);transition:background .15s}
+.pt-btn:hover{background:var(--g50)}
+.pt-btn.del:hover{background:var(--dbg);color:var(--danger)}
+
+/* LIVE METRICS */
+.live-metrics{display:none;background:linear-gradient(135deg,var(--g900),var(--g800));
+  border-radius:12px;padding:14px 16px;margin-top:13px;color:#fff}
+.live-metrics.show{display:block}
+.lm-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.lm-main{font-size:24px;font-weight:700;letter-spacing:-.5px}
+.lm-sub{font-size:12px;color:var(--g200);margin-top:3px}
+.lm-perim{font-size:12px;color:var(--g100);margin-top:6px;padding-top:6px;
+  border-top:1px solid rgba(255,255,255,.12)}
+.unit-toggle{display:flex;gap:3px;background:rgba(0,0,0,.2);border-radius:8px;padding:3px}
+.utbtn{padding:5px 11px;border:none;background:none;font-size:11px;font-weight:600;
+  color:rgba(255,255,255,.6);cursor:pointer;border-radius:6px;transition:all .15s}
+.utbtn.active{background:rgba(255,255,255,.2);color:#fff}
+
+/* MAP — fixed height container, canvas fills it absolutely */
+.map-box{display:none;margin-top:13px;border-radius:12px;overflow:hidden;
+  border:1.5px solid var(--border);position:relative;background:#c8e6c9;
+  height:280px;touch-action:none;-webkit-user-select:none;user-select:none}
+.map-box.show{display:block}
+.map-box canvas{position:absolute;top:0;left:0;width:100%;height:100%;cursor:grab;display:block}
+.map-box canvas:active{cursor:grabbing}
+.map-ctrl{position:absolute;top:8px;right:8px;display:flex;flex-direction:column;gap:4px;z-index:10}
+.mc{width:36px;height:36px;background:rgba(255,255,255,.93);border:1px solid rgba(0,0,0,.1);
+  border-radius:9px;font-size:20px;cursor:pointer;display:flex;align-items:center;
+  justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.18);color:var(--g900);font-weight:700;
+  border:none;-webkit-user-select:none;user-select:none;transition:transform .1s}
+.mc:active{transform:scale(.88)}
+.map-hint{position:absolute;bottom:7px;left:50%;transform:translateX(-50%);
+  background:rgba(0,0,0,.5);color:#fff;font-size:9px;padding:4px 10px;
+  border-radius:20px;pointer-events:none;white-space:nowrap}
+.map-north{position:absolute;top:8px;left:8px;background:rgba(255,255,255,.9);
+  border-radius:50%;width:28px;height:28px;display:flex;align-items:center;justify-content:center;
+  font-size:12px;font-weight:700;color:var(--danger);box-shadow:0 1px 4px rgba(0,0,0,.15)}
+
+/* RESULT MAP */
+.res-map-box{margin-top:14px;border-radius:11px;overflow:hidden;
+  background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.12);
+  position:relative;height:260px;touch-action:none;-webkit-user-select:none;user-select:none}
+.res-map-box canvas{position:absolute;top:0;left:0;width:100%;height:100%;cursor:grab;display:block}
+.res-mc{position:absolute;top:6px;right:6px;display:flex;flex-direction:column;gap:3px;z-index:10}
+.res-mc .mc{width:32px;height:32px;font-size:17px;
+  background:rgba(20,50,20,.75);color:var(--g200);border-color:rgba(255,255,255,.15)}
+
+/* WALK */
+.walk-status{display:flex;align-items:center;gap:10px;background:var(--g50);
+  border:1px solid var(--border);border-radius:10px;padding:11px 13px;margin:10px 0}
+.walk-status.rec{background:#FFF3E0;border-color:#FFCC80}
+.walk-status.done{background:var(--g50);border-color:var(--g200)}
+.ws-icon{font-size:20px;flex-shrink:0}
+.ws-body{flex:1}
+.ws-title{font-weight:700;font-size:13px;color:var(--text)}
+.ws-sub{font-size:11px;color:var(--muted);margin-top:2px}
+.ws-acc{font-size:10px;color:var(--g700);background:var(--g100);
+  border-radius:20px;padding:3px 8px;white-space:nowrap;flex-shrink:0}
+.btn-wstart{background:var(--g800);color:#fff;padding:14px;font-size:15px;margin-top:4px}
+.btn-wstop{background:#BF360C;color:#fff;padding:14px;font-size:15px;
+  animation:sp 1.2s infinite}
+@keyframes sp{0%,100%{box-shadow:0 0 0 0 rgba(191,54,12,.4)}60%{box-shadow:0 0 0 10px rgba(191,54,12,0)}}
+.walk-bar{display:flex;border-radius:10px;overflow:hidden;border:1px solid var(--border);margin-bottom:10px}
+.wb-item{flex:1;text-align:center;padding:10px 4px;background:#fff;border-right:1px solid var(--border)}
+.wb-item:last-child{border-right:none}
+.wb-val{font-size:15px;font-weight:700;color:var(--g900)}
+.wb-lbl{font-size:9px;color:var(--muted);margin-top:2px;text-transform:uppercase;letter-spacing:.4px}
+
+/* RESULT CARD */
+#result-card{display:none;background:var(--g900);color:#fff;
+  border-radius:14px;padding:22px;margin-bottom:14px;
+  position:relative;overflow:hidden;box-shadow:0 4px 20px rgba(27,94,32,.3)}
+#result-card::before{content:'';position:absolute;width:240px;height:240px;
+  background:rgba(255,255,255,.04);border-radius:50%;top:-100px;right:-70px;pointer-events:none}
+.rt{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--g200);
+  margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.rt::before{content:'';display:block;width:24px;height:2px;background:var(--g400)}
+.r-area{font-size:38px;font-weight:700;letter-spacing:-.5px;line-height:1}
+.r-area small{font-size:16px;font-weight:400;color:var(--g200)}
+.r-area2{font-size:13px;color:var(--g200);margin-top:4px}
+.r-pts{font-size:11px;color:rgba(255,255,255,.5);margin-top:4px}
+.rdiv{border:none;border-top:1px solid rgba(255,255,255,.1);margin:14px 0}
+.rgrid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.rf{background:rgba(255,255,255,.08);border-radius:9px;padding:10px 12px}
+.rfl{font-size:9px;color:var(--g200);letter-spacing:1.2px;text-transform:uppercase;margin-bottom:4px;font-weight:600}
+.rfv{font-size:13px;color:#fff;word-break:break-word;font-weight:500}
+.rfv.hi{color:var(--g400)}
+
+/* NOTES */
+.info-note{background:#E3F2FD;border:1px solid #BBDEFB;border-radius:9px;
+  padding:10px 13px;font-size:11px;color:var(--blue);margin-top:9px;
+  line-height:1.6;display:flex;gap:8px;align-items:flex-start}
+.warn-note{background:#FFF3E0;border:1px solid #FFE0B2;border-radius:9px;
+  padding:10px 13px;font-size:11px;color:#E65100;margin-bottom:12px;
+  line-height:1.6;display:flex;gap:8px;align-items:flex-start}
+
+/* TOAST */
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(80px);
+  background:var(--g800);color:#fff;padding:11px 20px;border-radius:30px;font-size:13px;
+  font-weight:500;transition:transform .3s cubic-bezier(.34,1.56,.64,1);
+  z-index:999;pointer-events:none;white-space:nowrap;box-shadow:0 4px 20px rgba(0,0,0,.25)}
+#toast.show{transform:translateX(-50%) translateY(0)}
+
+@media print{
+  header,.btn,.sicon,.map-box,.live-metrics,.gtabs,.btn-gps,
+  #form-area,.info-note,.warn-note,#toast,.map-ctrl,.res-mc,
+  .progress-bar,.pt-act,#install-banner{display:none!important}
+  body{background:#fff}
+  #result-card{display:block!important;color:#000!important;background:#fff!important;border:1px solid #ccc;box-shadow:none}
+  .rt,.rfl,.r-area2,.r-pts{color:#555!important}
+  .r-area,.rfv{color:#000!important}
+  .rf{background:#f5f5f5!important}
+  .res-map-box{display:none!important}
+}
+</style>
+</head>
+<body>
+
+<!-- INSTALL BANNER -->
+<div id="install-banner">
+  <span>📲 <strong>Installer AgriGPS</strong> — utilisez-la hors ligne comme une vraie application.</span>
+  <button class="btn-inst" id="btn-inst">Installer</button>
+  <button class="btn-dismiss" onclick="document.getElementById('install-banner').classList.remove('show')">×</button>
+</div>
+
+<header>
+  <div class="hlogo">
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#A5D6A7" stroke-width="2">
+      <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/>
+      <circle cx="12" cy="9" r="2.5" fill="#A5D6A7" stroke="none"/>
+    </svg>
+    <div><h1>AgriGPS</h1><small>Mesure de champs</small></div>
+  </div>
+  <div class="hright">
+    <div class="offline-badge" id="offline-badge">📡 Hors ligne</div>
+    <div class="hbadge"><div class="dot"></div><span id="gps-hdr">GPS</span></div>
+  </div>
+</header>
+
+<div class="app">
+
+<!-- ═══ FICHE RÉSULTAT ═══════════════════════════════════════════════════════ -->
+<div id="result-card">
+  <div class="rt">Fiche de mesure officielle</div>
+  <div class="r-area" id="r-area">—<small> ha</small></div>
+  <div class="r-area2" id="r-area2"></div>
+  <div class="r-pts" id="r-pts"></div>
+  <hr class="rdiv">
+  <div class="rgrid">
+    <div class="rf"><div class="rfl">Producteur</div><div class="rfv" id="r-prod">—</div></div>
+    <div class="rf"><div class="rfl">Agent</div><div class="rfv" id="r-agent">—</div></div>
+    <div class="rf"><div class="rfl">Village / Zone</div><div class="rfv" id="r-zone">—</div></div>
+    <div class="rf"><div class="rfl">Date mesure</div><div class="rfv" id="r-date">—</div></div>
+    <div class="rf"><div class="rfl">Date planting</div><div class="rfv" id="r-plant">—</div></div>
+    <div class="rf"><div class="rfl">Date TIF</div><div class="rfv" id="r-tif">—</div></div>
+    <div class="rf"><div class="rfl">Périmètre</div><div class="rfv hi" id="r-perim">—</div></div>
+    <div class="rf"><div class="rfl">Points GPS</div><div class="rfv hi" id="r-npts">—</div></div>
+    <div class="rf" style="grid-column:1/-1">
+      <div class="rfl">Superficie estimée (producteur)</div>
+      <div class="rfv" id="r-estim">—</div>
+    </div>
+    <div class="rf" style="grid-column:1/-1">
+      <div class="rfl">Coordonnées GPS — périmètre complet</div>
+      <div class="rfv" id="r-coords" style="font-size:11px;line-height:1.9;opacity:.85">—</div>
+    </div>
+  </div>
+  <!-- Carte résultat -->
+  <div class="res-map-box" id="res-map-box">
+    <canvas id="res-canvas"></canvas>
+    <div class="res-mc">
+      <button class="mc" id="rz+">+</button>
+      <button class="mc" id="rz-">−</button>
+      <button class="mc" id="rz0" style="font-size:12px">⌂</button>
+    </div>
+    <div style="position:absolute;top:7px;left:7px;background:rgba(0,0,0,.45);
+      color:#fff;font-size:9px;padding:3px 8px;border-radius:5px;letter-spacing:.5px">▲ N</div>
+  </div>
+
+  <div class="btn-row" style="margin-top:14px">
+    <button class="btn btn-print" onclick="window.print()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+      Imprimer
+    </button>
+    <button class="btn btn-img" onclick="exportImg()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+      Image carte
+    </button>
+  </div>
+  <button class="btn btn-email" onclick="sendEmail()" style="margin-top:8px">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+    Télécharger la fiche + Envoyer par email
+  </button>
+  <div class="info-note">📎 <span>Un fichier <strong>.txt</strong> complet est téléchargé (avec toutes les coordonnées GPS). Votre appli mail s'ouvre avec un résumé. <strong>Joignez le fichier .txt</strong> avant d'envoyer.</span></div>
+  <button class="btn btn-reset" onclick="resetAll()" style="margin-top:8px">↩ Nouvelle mesure</button>
+</div>
+
+<!-- ═══ FORMULAIRE ═══════════════════════════════════════════════════════════ -->
+<div id="form-area">
+  <div class="progress-bar">
+    <div class="prog-step active" id="ps1"><div class="prog-dot">1</div><div class="prog-label">Personnes</div></div>
+    <div class="prog-step" id="ps2"><div class="prog-dot">2</div><div class="prog-label">Champ</div></div>
+    <div class="prog-step" id="ps3"><div class="prog-dot">3</div><div class="prog-label">GPS</div></div>
+    <div class="prog-step" id="ps4"><div class="prog-dot">4</div><div class="prog-label">Résultat</div></div>
+  </div>
+
+  <!-- Personnes -->
+  <div class="section">
+    <div class="stitle"><div class="sicon">👤</div>Personnes</div>
+    <div class="fgrid">
+      <div class="frow"><label>Nom producteur</label><input id="nom" type="text" placeholder="Koffi" autocomplete="off" oninput="prog()"></div>
+      <div class="frow"><label>Prénom</label><input id="prenom" type="text" placeholder="Amavi" oninput="prog()"></div>
+    </div>
+    <div class="frow"><label>Agent de délimitation</label><input id="agent" type="text" placeholder="Nom de l'agent terrain" oninput="prog()"></div>
+    <div class="frow"><label>Village / Zone</label><input id="zone" type="text" placeholder="Ex: Dogbo, Secteur 2"></div>
+    <div class="frow">
+      <label>Culture / Type de champ</label>
+      <select id="culture-sel" onchange="onCulture(this)">
+        <option value="">— Sélectionner —</option>
+        <option>Maïs</option><option>Manioc</option><option>Igname</option>
+        <option>Coton</option><option>Soja</option><option>Arachide</option>
+        <option>Palmier à huile</option><option>Anacardier</option>
+        <option>Riz</option><option>Mil / Sorgho</option>
+        <option>Maraîchage</option><option>Jachère</option>
+        <option value="__">✏️ Saisir librement…</option>
+      </select>
+      <input id="culture-libre" type="text" placeholder="Nom de la culture…">
+    </div>
+  </div>
+
+  <!-- Champ -->
+  <div class="section">
+    <div class="stitle"><div class="sicon">🌾</div>Informations du champ</div>
+    <div class="fgrid">
+      <div class="frow"><label>Date de planting</label><input id="date-plant" type="date"></div>
+      <div class="frow"><label>Date de TIF</label><input id="date-tif" type="date"></div>
+    </div>
+    <div class="frow">
+      <label>Superficie estimée par le producteur</label>
+      <div class="rel"><input id="sup-estim" type="number" placeholder="Ex: 2.5" step="0.01" min="0"><span class="sfx">ha</span></div>
+    </div>
+    <div class="frow"><label>Observations / Notes terrain</label>
+      <input id="notes" type="text" placeholder="Ex: champ en pente, sol argileux…"></div>
+  </div>
+
+  <!-- GPS -->
+  <div class="section">
+    <div class="stitle"><div class="sicon">📍</div>Délimitation GPS du polygone</div>
+    <div class="gtabs">
+      <button class="gtab active" id="tab-marche" onclick="switchMode('marche')">🚶 Marche auto</button>
+      <button class="gtab" id="tab-angle" onclick="switchMode('angle')">📍 Angle/Angle</button>
+      <button class="gtab" id="tab-manuel" onclick="switchMode('manuel')">⌨️ Manuel</button>
+    </div>
+
+    <!-- MARCHE -->
+    <div id="panel-marche">
+      <div class="warn-note">🚶 <span><strong>Mode marche :</strong> Appuyez Démarrer, puis marchez le long du périmètre. Un point GPS est enregistré automatiquement tous les X mètres. Appuyez Arrêter en revenant au départ.</span></div>
+      <div class="frow">
+        <label>Distance entre points automatiques</label>
+        <select id="walk-step">
+          <option value="5">5 m — Champ irrégulier</option>
+          <option value="10" selected>10 m — Standard</option>
+          <option value="20">20 m — Grand champ</option>
+          <option value="50">50 m — Très grand champ</option>
+        </select>
+      </div>
+      <div class="walk-status" id="ws">
+        <div class="ws-icon" id="ws-icon">🟢</div>
+        <div class="ws-body">
+          <div class="ws-title" id="ws-title">Prêt à démarrer</div>
+          <div class="ws-sub" id="ws-sub">Appuyez sur Démarrer et marchez le périmètre</div>
+        </div>
+        <div class="ws-acc" id="ws-acc"></div>
+      </div>
+      <div id="walk-idle">
+        <button class="btn btn-wstart" onclick="startWalk()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polygon points="10,8 16,12 10,16" fill="currentColor"/></svg>
+          Démarrer l'enregistrement
+        </button>
+      </div>
+      <div id="walk-active" style="display:none">
+        <div class="walk-bar">
+          <div class="wb-item"><div class="wb-val" id="wb-pts">0</div><div class="wb-lbl">points</div></div>
+          <div class="wb-item"><div class="wb-val" id="wb-dist">0 m</div><div class="wb-lbl">parcouru</div></div>
+          <div class="wb-item"><div class="wb-val" id="wb-area">—</div><div class="wb-lbl">superficie</div></div>
+        </div>
+        <button class="btn btn-wstop" onclick="stopWalk()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><rect x="9" y="9" width="6" height="6" fill="currentColor" stroke="none"/></svg>
+          Arrêter — Fermer le polygone
+        </button>
+      </div>
+    </div>
+
+    <!-- ANGLE -->
+    <div id="panel-angle" style="display:none">
+      <div class="warn-note">📍 <span>Positionnez-vous à chaque angle du champ, capturez votre position et ajoutez-la. Minimum 3 points.</span></div>
+      <div class="gps-box" id="gps-box">Appuyez pour capturer votre position GPS actuelle.</div>
+      <button class="btn btn-gps" id="btn-cap" onclick="captureGPS()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/><circle cx="12" cy="12" r="8" stroke-dasharray="3 2"/></svg>
+        Capturer ma position GPS
+      </button>
+      <button class="btn btn-add" id="btn-add" onclick="addAngle()" disabled>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+        Ajouter ce point au périmètre
+      </button>
+    </div>
+
+    <!-- MANUEL -->
+    <div id="panel-manuel" style="display:none">
+      <div class="fgrid" style="margin-bottom:4px">
+        <div class="frow"><label>Latitude</label><div class="rel"><input id="man-lat" type="number" placeholder="6.362273" step="0.000001"><span class="sfx">LAT</span></div></div>
+        <div class="frow"><label>Longitude</label><div class="rel"><input id="man-lon" type="number" placeholder="2.418469" step="0.000001"><span class="sfx">LON</span></div></div>
+      </div>
+      <button class="btn btn-add" id="btn-add-man" onclick="addManual()" disabled>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+        Ajouter ce point
+      </button>
+    </div>
+
+    <div id="points-list"></div>
+
+    <!-- Métriques live -->
+    <div class="live-metrics" id="live-metrics">
+      <div class="lm-row">
+        <div>
+          <div class="lm-main" id="lm-val">—</div>
+          <div class="lm-sub" id="lm-sub">—</div>
+        </div>
+        <div class="unit-toggle">
+          <button class="utbtn active" id="ut-ha" onclick="setUnit('ha')">ha</button>
+          <button class="utbtn" id="ut-ka" onclick="setUnit('ka')">kantis</button>
+        </div>
+      </div>
+      <div class="lm-perim" id="lm-perim"></div>
+    </div>
+
+    <!-- Carte live -->
+    <div class="map-box" id="live-map-box">
+      <canvas id="live-canvas"></canvas>
+      <div class="map-hint">🤏 Pincer pour zoomer · Glisser pour déplacer</div>
+      <div class="map-north">N</div>
+      <div class="map-ctrl">
+        <button class="mc" id="lz+">+</button>
+        <button class="mc" id="lz-">−</button>
+        <button class="mc" id="lz0" style="font-size:12px">⌂</button>
+      </div>
+    </div>
+  </div>
+
+  <button class="btn btn-calc" onclick="calculate()" style="margin-bottom:26px">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+    Calculer et générer la fiche
+  </button>
+</div><!-- /form-area -->
+</div><!-- /app -->
+<div id="toast"></div>
+
+<script>
+'use strict';
+// ═══ CONSTANTES ══════════════════════════════════════════════════════════════
+const RE = 6378137; // rayon Terre en mètres
+
+// ═══ ÉTAT ════════════════════════════════════════════════════════════════════
+let pts = [];          // points du polygone [{lat,lon,acc,time}]
+let pending = null;    // {lat,lon,acc} en attente d'ajout (mode angle)
+let mode = 'marche';
+let unit = 'ha';
+let lastR = {};        // derniers résultats calculés
+// Walk
+let walkOn = false, walkWid = null, walkLast = null, walkDist = 0;
+// Viewports carte — { panX, panY, zoom }
+// panX/panY = décalage en px CSS depuis le centre
+// zoom = multiplicateur du fit naturel
+const LVP = {panX:0, panY:0, zoom:1}; // live
+const RVP = {panX:0, panY:0, zoom:1}; // résultat
+
+// ═══ PWA ═════════════════════════════════════════════════════════════════════
+window.addEventListener('online',  () => document.getElementById('offline-badge').classList.remove('show'));
+window.addEventListener('offline', () => document.getElementById('offline-badge').classList.add('show'));
+if (!navigator.onLine) document.getElementById('offline-badge').classList.add('show');
+
+let dip = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault(); dip = e;
+  document.getElementById('install-banner').classList.add('show');
+});
+document.getElementById('btn-inst').addEventListener('click', async () => {
+  if (!dip) return; dip.prompt();
+  const {outcome} = await dip.userChoice; dip = null;
+  document.getElementById('install-banner').classList.remove('show');
+  if (outcome === 'accepted') toast('✓ AgriGPS installé !');
+});
+window.addEventListener('appinstalled', () => {
+  document.getElementById('install-banner').classList.remove('show');
+});
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js'));
+}
+
+// ═══ CULTURE ═════════════════════════════════════════════════════════════════
+function onCulture(sel) {
+  const l = document.getElementById('culture-libre');
+  if (sel.value === '__') { l.style.display = 'block'; l.focus(); }
+  else { l.style.display = 'none'; l.value = ''; }
+}
+function getCulture() {
+  const s = document.getElementById('culture-sel');
+  if (s.value === '__') return document.getElementById('culture-libre').value.trim() || 'Autre';
+  return s.value || '';
+}
+
+// ═══ PROGRESS ════════════════════════════════════════════════════════════════
+function prog() {
+  const ok1 = v('nom') && v('prenom') && v('agent');
+  ps(1, ok1 ? 'done' : 'active');
+  ps(2, ok1 ? (pts.length >= 3 ? 'done' : 'active') : '');
+  ps(3, pts.length >= 3 ? 'done' : (ok1 ? 'active' : ''));
+  ps(4, '');
+}
+function ps(n, s) {
+  const e = document.getElementById('ps' + n);
+  e.classList.remove('active', 'done');
+  if (s) e.classList.add(s);
+}
+function v(id) { return document.getElementById(id).value.trim(); }
+
+// ═══ MODE ════════════════════════════════════════════════════════════════════
+function switchMode(m) {
+  if (mode === m) return;
+  if (mode === 'marche' && walkOn) stopWalk();
+  mode = m;
+  ['marche','angle','manuel'].forEach(x => {
+    document.getElementById('tab-' + x).classList.toggle('active', x === m);
+    document.getElementById('panel-' + x).style.display = x === m ? '' : 'none';
+  });
+  if (m === 'angle') document.getElementById('btn-add').disabled = true;
+  if (m === 'manuel') checkManual();
+}
+
+// ═══ MODE MARCHE ═════════════════════════════════════════════════════════════
+function startWalk() {
+  if (!navigator.geolocation) { toast('⚠ GPS non disponible', 1); return; }
+  document.querySelector('.btn-wstart').disabled = true;
+  setWS('', '⏳', 'Acquisition GPS…', 'Attente du signal…', '');
+  navigator.geolocation.getCurrentPosition(pos => {
+    walkOn = true; walkDist = 0;
+    walkLast = {lat: pos.coords.latitude, lon: pos.coords.longitude};
+    document.getElementById('walk-idle').style.display = 'none';
+    document.getElementById('walk-active').style.display = '';
+    setWS('rec', '🔴', 'Enregistrement en cours', 'Marchez le long du périmètre', '±' + Math.round(pos.coords.accuracy) + 'm');
+    addPt(pos.coords.latitude, pos.coords.longitude, Math.round(pos.coords.accuracy));
+    document.getElementById('gps-hdr').textContent = '🔴 REC';
+    walkWid = navigator.geolocation.watchPosition(onWalkPos, onWalkErr,
+      {enableHighAccuracy:true, timeout:10000, maximumAge:500});
+  }, err => {
+    document.querySelector('.btn-wstart').disabled = false;
+    setWS('', '⚠️', 'Erreur GPS', gpsErr(err), '');
+    toast('⚠ ' + gpsErr(err), 1);
+  }, {enableHighAccuracy:true, timeout:15000, maximumAge:0});
+}
+
+function onWalkPos(pos) {
+  if (!walkOn) return;
+  const lat = pos.coords.latitude, lon = pos.coords.longitude;
+  const acc = Math.round(pos.coords.accuracy);
+  const step = parseInt(document.getElementById('walk-step').value) || 10;
+  setWS('rec', '🔴', 'Enregistrement en cours', 'Marchez le long du périmètre', '±' + acc + 'm');
+  if (walkLast) {
+    const d = haverDist(walkLast, {lat, lon});
+    if (d >= step) {
+      walkDist += d; walkLast = {lat, lon};
+      addPt(lat, lon, acc);
+    }
+  }
+  updateWalkBar();
+}
+function onWalkErr() { setWS('rec', '⚠️', 'Signal GPS faible', 'Continuez de marcher…', ''); }
+
+function stopWalk() {
+  walkOn = false;
+  if (walkWid !== null) { navigator.geolocation.clearWatch(walkWid); walkWid = null; }
+  document.getElementById('walk-idle').style.display = '';
+  document.getElementById('walk-active').style.display = 'none';
+  document.querySelector('.btn-wstart').disabled = false;
+  document.getElementById('gps-hdr').textContent = 'GPS';
+  if (pts.length >= 3) {
+    setWS('done', '✅', 'Polygone fermé', pts.length + ' points · ' + fmtM(perim(pts)), '');
+    toast('✓ ' + pts.length + ' points enregistrés');
+  } else {
+    setWS('', '🟢', 'Arrêté', 'Min. 3 points requis — recommencez', '');
+    toast('⚠ Moins de 3 points', 1);
+  }
+}
+function setWS(cls, icon, title, sub, acc) {
+  const el = document.getElementById('ws');
+  el.className = 'walk-status' + (cls ? ' ' + cls : '');
+  document.getElementById('ws-icon').textContent = icon;
+  document.getElementById('ws-title').textContent = title;
+  document.getElementById('ws-sub').textContent = sub;
+  document.getElementById('ws-acc').textContent = acc;
+}
+function updateWalkBar() {
+  document.getElementById('wb-pts').textContent = pts.length;
+  document.getElementById('wb-dist').textContent = fmtM(walkDist);
+  document.getElementById('wb-area').textContent =
+    pts.length >= 3 ? (shoelace(pts) / 10000).toFixed(3) + ' ha' : '—';
+}
+
+// ═══ MODE ANGLE ══════════════════════════════════════════════════════════════
+function captureGPS() {
+  const box = document.getElementById('gps-box');
+  const btn = document.getElementById('btn-cap');
+  box.className = 'gps-box'; box.textContent = '⏳ Localisation…';
+  btn.disabled = true; document.getElementById('btn-add').disabled = true;
+  if (!navigator.geolocation) {
+    box.className = 'gps-box err'; box.textContent = '⚠ GPS non disponible.'; btn.disabled = false; return;
+  }
+  navigator.geolocation.getCurrentPosition(pos => {
+    pending = {lat: pos.coords.latitude, lon: pos.coords.longitude, acc: Math.round(pos.coords.accuracy)};
+    box.className = 'gps-box ok';
+    box.innerHTML = '<strong>✓ Position captée</strong><br>' +
+      pending.lat.toFixed(6) + '°N, ' + pending.lon.toFixed(6) + '°E' +
+      '<br><span class="acc-chip">⊙ ±' + pending.acc + ' m</span>';
+    document.getElementById('btn-add').disabled = false; btn.disabled = false;
+    document.getElementById('gps-hdr').textContent = 'GPS ✓';
+  }, err => {
+    box.className = 'gps-box err'; box.textContent = '⚠ ' + gpsErr(err); btn.disabled = false;
+  }, {enableHighAccuracy:true, timeout:20000, maximumAge:0});
+}
+function addAngle() {
+  if (!pending) return;
+  addPt(pending.lat, pending.lon, pending.acc); pending = null;
+  document.getElementById('gps-box').className = 'gps-box';
+  document.getElementById('gps-box').textContent = 'Déplacez-vous au point suivant puis capturez.';
+  document.getElementById('btn-add').disabled = true;
+}
+
+// ═══ MODE MANUEL ═════════════════════════════════════════════════════════════
+function checkManual() {
+  const lat = parseFloat(document.getElementById('man-lat').value);
+  const lon = parseFloat(document.getElementById('man-lon').value);
+  document.getElementById('btn-add-man').disabled =
+    isNaN(lat) || isNaN(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180;
+}
+document.getElementById('man-lat').addEventListener('input', checkManual);
+document.getElementById('man-lon').addEventListener('input', checkManual);
+function addManual() {
+  const lat = parseFloat(document.getElementById('man-lat').value);
+  const lon = parseFloat(document.getElementById('man-lon').value);
+  if (isNaN(lat) || isNaN(lon)) return;
+  addPt(lat, lon, 0);
+  document.getElementById('man-lat').value = '';
+  document.getElementById('man-lon').value = '';
+  document.getElementById('btn-add-man').disabled = true;
+}
+
+// ═══ POINTS ══════════════════════════════════════════════════════════════════
+function addPt(lat, lon, acc) {
+  const now = new Date();
+  const t = now.getHours().toString().padStart(2,'0') + ':' +
+            now.getMinutes().toString().padStart(2,'0') + ':' +
+            now.getSeconds().toString().padStart(2,'0');
+  pts.push({lat, lon, acc, time: t});
+  renderPts(); fitDraw('live'); updateMetrics(); prog();
+  toast('✓ Point ' + pts.length);
+}
+function delPt(i) { pts.splice(i, 1); renderPts(); fitDraw('live'); updateMetrics(); prog(); }
+function movePt(i, d) {
+  const j = i + d;
+  if (j < 0 || j >= pts.length) return;
+  [pts[i], pts[j]] = [pts[j], pts[i]];
+  renderPts(); draw('live');
+}
+function renderPts() {
+  const list = document.getElementById('points-list');
+  list.innerHTML = '';
+  if (!pts.length) {
+    list.innerHTML = '<div class="nopt">Aucun point enregistré.<br>Min. 3 points pour délimiter le polygone.</div>';
+    return;
+  }
+  pts.forEach((p, i) => {
+    const j = (i + 1) % pts.length;
+    const side = pts.length >= 2
+      ? '<span class="pt-side">→ côté ' + (i+1) + ' : ' + fmtM(haverDist(p, pts[j])) + '</span>' : '';
+    const el = document.createElement('div');
+    el.className = 'pt-item';
+    el.innerHTML =
+      '<div class="pt-num">' + (i+1) + '</div>' +
+      '<div class="pt-body">' +
+        '<div class="pt-coords">' + p.lat.toFixed(6) + '°N  ' + p.lon.toFixed(6) + '°E</div>' +
+        '<div class="pt-meta">' + p.time + (p.acc ? ' · ±' + p.acc + 'm' : '') +
+          (i === 0 ? ' · <em>départ</em>' : i === pts.length-1 ? ' · <em>fin</em>' : '') + '</div>' +
+        (i < pts.length - 1 || pts.length >= 3 ? side : '') +
+      '</div>' +
+      '<div class="pt-act">' +
+        '<button class="pt-btn" onclick="movePt(' + i + ',-1)">↑</button>' +
+        '<button class="pt-btn del" onclick="delPt(' + i + ')">✕</button>' +
+        '<button class="pt-btn" onclick="movePt(' + i + ',1)">↓</button>' +
+      '</div>';
+    list.appendChild(el);
+  });
+}
+
+// ═══ GÉOMÉTRIE ═══════════════════════════════════════════════════════════════
+function haverDist(a, b) {
+  const dLat = (b.lat - a.lat) * Math.PI / 180;
+  const dLon = (b.lon - a.lon) * Math.PI / 180;
+  const h = Math.sin(dLat/2)**2 + Math.cos(a.lat*Math.PI/180) * Math.cos(b.lat*Math.PI/180) * Math.sin(dLon/2)**2;
+  return RE * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1-h));
+}
+function perim(p) {
+  if (p.length < 2) return 0;
+  let t = 0; for (let i = 0; i < p.length; i++) t += haverDist(p[i], p[(i+1)%p.length]); return t;
+}
+function shoelace(p) {
+  if (p.length < 3) return 0;
+  const cLat = p.reduce((s,x) => s + x.lat, 0) / p.length * Math.PI / 180;
+  let A = 0;
+  for (let i = 0; i < p.length; i++) {
+    const j = (i+1) % p.length;
+    const xi = p[i].lon * Math.PI/180 * RE * Math.cos(cLat), yi = p[i].lat * Math.PI/180 * RE;
+    const xj = p[j].lon * Math.PI/180 * RE * Math.cos(cLat), yj = p[j].lat * Math.PI/180 * RE;
+    A += (xi * yj - xj * yi);
+  }
+  return Math.abs(A / 2);
+}
+function fmtM(m) { return m >= 1000 ? (m/1000).toFixed(2) + ' km' : Math.round(m) + ' m'; }
+function gpsErr(e) { return ({1:'Permission refusée.',2:'Signal introuvable.',3:'Délai dépassé.'}[e.code]||'Erreur GPS.'); }
+
+// ═══ MÉTRIQUES LIVE ══════════════════════════════════════════════════════════
+function setUnit(u) {
+  unit = u;
+  document.getElementById('ut-ha').classList.toggle('active', u === 'ha');
+  document.getElementById('ut-ka').classList.toggle('active', u === 'ka');
+  updateMetrics();
+}
+function updateMetrics() {
+  const lm = document.getElementById('live-metrics');
+  const mb = document.getElementById('live-map-box');
+  if (pts.length < 2) { lm.classList.remove('show'); mb.classList.remove('show'); return; }
+  mb.classList.add('show'); draw('live');
+  if (pts.length < 3) { lm.classList.remove('show'); return; }
+  lm.classList.add('show');
+  const m2 = shoelace(pts), ha = m2 / 10000, ka = ha * 30;
+  if (unit === 'ha') {
+    document.getElementById('lm-val').innerHTML = ha.toFixed(4) +
+      '<small style="font-size:13px;font-weight:400;color:var(--g200)"> ha</small>';
+    document.getElementById('lm-sub').textContent = '≈ ' + ka.toFixed(2) + ' kantis';
+  } else {
+    document.getElementById('lm-val').innerHTML = ka.toFixed(2) +
+      '<small style="font-size:13px;font-weight:400;color:var(--g200)"> kantis</small>';
+    document.getElementById('lm-sub').textContent = '≈ ' + ha.toFixed(4) + ' ha';
+  }
+  document.getElementById('lm-perim').textContent =
+    '📏 Périmètre : ' + fmtM(perim(pts)) + ' · ' + pts.length + ' pts · ' + Math.round(m2) + ' m²';
+}
+
+// ═══ CARTE — projection + dessin ═════════════════════════════════════════════
+// Projette lat/lon → mètres plan tangent local
+function project(p) {
+  const cLat = p.reduce((s,x) => s + x.lat, 0) / p.length * Math.PI / 180;
+  return p.map(x => ({
+    x: x.lon * Math.PI / 180 * RE * Math.cos(cLat),
+    y: x.lat * Math.PI / 180 * RE
+  }));
+}
+// Calcule le fit naturel (zoom=1, pan=0) : retourne {cx,cy,sc}
+// screenX = (worldX - cx)*sc*vp.zoom + vp.panX + W/2
+// screenY = -(worldY - cy)*sc*vp.zoom + vp.panY + H/2
+function computeFit(proj, W, H, pad) {
+  const xs = proj.map(p => p.x), ys = proj.map(p => p.y);
+  const minX=Math.min(...xs), maxX=Math.max(...xs);
+  const minY=Math.min(...ys), maxY=Math.max(...ys);
+  const dX = maxX-minX || 1, dY = maxY-minY || 1;
+  const sc = Math.min((W-pad*2)/dX, (H-pad*2)/dY);
+  return { cx: (minX+maxX)/2, cy: (minY+maxY)/2, sc };
+}
+function toSc(wx, wy, fit, vp, W, H) {
+  return {
+    sx: (wx - fit.cx) * fit.sc * vp.zoom + vp.panX + W/2,
+    sy: -(wy - fit.cy) * fit.sc * vp.zoom + vp.panY + H/2
+  };
+}
+
+function draw(which) {
+  const isL = which === 'live';
+  const boxId    = isL ? 'live-map-box' : 'res-map-box';
+  const canvasId = isL ? 'live-canvas'  : 'res-canvas';
+  const vp       = isL ? LVP : RVP;
+  const dark     = !isL;
+
+  const box = document.getElementById(boxId);
+  if (!box) return;
+  const W = box.clientWidth  || 360;
+  const H = box.clientHeight || (isL ? 280 : 260);
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+
+  // Redimensionner le backing store uniquement si nécessaire
+  // (évite l'effacement lors du zoom)
+  const pw = W * 2, ph = H * 2;
+  if (canvas.width !== pw || canvas.height !== ph) {
+    canvas.width = pw; canvas.height = ph;
+  }
+  const ctx = canvas.getContext('2d');
+  // Reset transform propre, puis travailler en px CSS (×2 pour retina)
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, pw, ph);
+  ctx.setTransform(2, 0, 0, 2, 0, 0);
+
+  // Fond + grille
+  ctx.fillStyle = dark ? '#0d1f10' : '#c8e6c9';
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = dark ? 'rgba(100,200,100,.06)' : 'rgba(46,125,50,.07)';
+  ctx.lineWidth = 1;
+  for (let x = 0; x < W; x += 20) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
+  for (let y = 0; y < H; y += 20) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+
+  if (pts.length < 1) return;
+
+  const proj = project(pts);
+  const fit  = computeFit(proj, W, H, 40);
+  const S    = (wx, wy) => toSc(wx, wy, fit, vp, W, H);
+
+  // Remplissage polygone
+  if (pts.length >= 3) {
+    ctx.beginPath();
+    const s0 = S(proj[0].x, proj[0].y); ctx.moveTo(s0.sx, s0.sy);
+    for (let i = 1; i < proj.length; i++) { const s = S(proj[i].x, proj[i].y); ctx.lineTo(s.sx, s.sy); }
+    ctx.closePath();
+    ctx.fillStyle = dark ? 'rgba(100,200,100,.2)' : 'rgba(46,125,50,.2)'; ctx.fill();
+  }
+
+  // Côtés + étiquettes distances
+  const nS = pts.length >= 3 ? pts.length : pts.length - 1;
+  for (let i = 0; i < nS; i++) {
+    const j = (i+1) % pts.length;
+    if (j === 0 && pts.length < 3) continue;
+    const a = S(proj[i].x, proj[i].y), b = S(proj[j].x, proj[j].y);
+    ctx.beginPath(); ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy);
+    ctx.strokeStyle = dark ? '#66BB6A' : '#2E7D32'; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.stroke();
+    const mx = (a.sx+b.sx)/2, my = (a.sy+b.sy)/2;
+    const lbl = fmtM(haverDist(pts[i], pts[j]));
+    ctx.font = 'bold 9px -apple-system,sans-serif';
+    const tw = ctx.measureText(lbl).width;
+    ctx.fillStyle = dark ? 'rgba(0,20,5,.75)' : 'rgba(255,255,255,.85)';
+    ctx.beginPath(); ctx.roundRect(mx-tw/2-4, my-7, tw+8, 14, 3); ctx.fill();
+    ctx.fillStyle = dark ? '#A5D6A7' : '#1B5E20';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(lbl, mx, my);
+  }
+
+  // Points numérotés
+  proj.forEach((p, i) => {
+    const {sx, sy} = S(p.x, p.y);
+    if (i === 0 || i === pts.length-1) {
+      ctx.beginPath(); ctx.arc(sx, sy, 9, 0, Math.PI*2);
+      ctx.fillStyle = dark ? 'rgba(100,200,100,.2)' : 'rgba(27,94,32,.15)'; ctx.fill();
+    }
+    ctx.beginPath(); ctx.arc(sx, sy, 6, 0, Math.PI*2);
+    ctx.fillStyle = dark ? '#43A047' : '#1B5E20'; ctx.fill();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.font = 'bold 8px -apple-system,sans-serif';
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(i+1, sx, sy);
+  });
+
+  // Label superficie au centroïde
+  if (pts.length >= 3) {
+    const m2 = shoelace(pts);
+    const ha = (m2/10000).toFixed(4), ka = (ha*30).toFixed(2);
+    const wcx = proj.reduce((s,p) => s+p.x, 0) / proj.length;
+    const wcy = proj.reduce((s,p) => s+p.y, 0) / proj.length;
+    const {sx, sy} = S(wcx, wcy);
+    const l1 = ha + ' ha', l2 = ka + ' kantis';
+    ctx.font = 'bold 11px -apple-system,sans-serif';
+    const bw = Math.max(ctx.measureText(l1).width, ctx.measureText(l2).width) + 16;
+    ctx.fillStyle = dark ? 'rgba(0,0,0,.65)' : 'rgba(27,94,32,.88)';
+    ctx.beginPath(); ctx.roundRect(sx-bw/2, sy-16, bw, 32, 6); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(l1, sx, sy-7);
+    ctx.font = '9px -apple-system,sans-serif';
+    ctx.fillStyle = dark ? '#A5D6A7' : '#C8E6C9'; ctx.fillText(l2, sx, sy+8);
+  }
+}
+
+function fitDraw(which) {
+  const vp = which === 'live' ? LVP : RVP;
+  vp.panX = 0; vp.panY = 0; vp.zoom = 1;
+  draw(which);
+}
+
+// ═══ INTERACTIONS CARTE ══════════════════════════════════════════════════════
+function initMap(boxId, vp, which) {
+  const box = document.getElementById(boxId);
+  if (!box) return;
+  let drag = false, lx = 0, ly = 0, pd = 0;
+
+  function zoom(f, cx, cy) {
+    const W = box.clientWidth, H = box.clientHeight;
+    // Zoom vers le point (cx,cy) dans la boîte
+    const px = cx - W/2, py = cy - H/2;
+    const nz = Math.max(0.1, Math.min(vp.zoom * f, 60));
+    const ratio = nz / vp.zoom;
+    vp.panX = px + (vp.panX - px) * ratio;
+    vp.panY = py + (vp.panY - py) * ratio;
+    vp.zoom = nz;
+    draw(which);
+  }
+
+  // Boutons zoom
+  const zin  = document.getElementById((which==='live'?'lz':'rz') + '+');
+  const zout = document.getElementById((which==='live'?'lz':'rz') + '-');
+  const zfit = document.getElementById((which==='live'?'lz':'rz') + '0');
+  if (zin)  zin.addEventListener('click',  () => zoom(1.4, box.clientWidth/2, box.clientHeight/2));
+  if (zout) zout.addEventListener('click', () => zoom(0.71, box.clientWidth/2, box.clientHeight/2));
+  if (zfit) zfit.addEventListener('click', () => fitDraw(which));
+
+  // Souris
+  box.addEventListener('mousedown', e => {
+    if (e.target.closest('.map-ctrl,.res-mc')) return;
+    drag = true; lx = e.clientX; ly = e.clientY; e.preventDefault();
+  });
+  box.addEventListener('mousemove', e => {
+    if (!drag) return;
+    vp.panX += e.clientX - lx; vp.panY += e.clientY - ly;
+    lx = e.clientX; ly = e.clientY; draw(which);
+  });
+  box.addEventListener('mouseup',    () => { drag = false; });
+  box.addEventListener('mouseleave', () => { drag = false; });
+  box.addEventListener('wheel', e => {
+    e.preventDefault();
+    const rect = box.getBoundingClientRect();
+    zoom(e.deltaY < 0 ? 1.15 : 0.87, e.clientX - rect.left, e.clientY - rect.top);
+  }, {passive:false});
+
+  // Tactile
+  box.addEventListener('touchstart', e => {
+    if (e.target.closest('.map-ctrl,.res-mc')) return;
+    if (e.touches.length === 1) {
+      drag = true; lx = e.touches[0].clientX; ly = e.touches[0].clientY; pd = 0;
+    } else if (e.touches.length === 2) {
+      drag = false;
+      pd = Math.hypot(e.touches[0].clientX - e.touches[1].clientX,
+                      e.touches[0].clientY - e.touches[1].clientY);
+    }
+    e.preventDefault();
+  }, {passive:false});
+  box.addEventListener('touchmove', e => {
+    if (e.touches.length === 1 && drag) {
+      vp.panX += e.touches[0].clientX - lx; vp.panY += e.touches[0].clientY - ly;
+      lx = e.touches[0].clientX; ly = e.touches[0].clientY; draw(which);
+    } else if (e.touches.length === 2) {
+      const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX,
+                           e.touches[0].clientY - e.touches[1].clientY);
+      if (pd > 0) {
+        const rect = box.getBoundingClientRect();
+        const cx = (e.touches[0].clientX + e.touches[1].clientX)/2 - rect.left;
+        const cy = (e.touches[0].clientY + e.touches[1].clientY)/2 - rect.top;
+        zoom(d / pd, cx, cy);
+      }
+      pd = d;
+    }
+    e.preventDefault();
+  }, {passive:false});
+  box.addEventListener('touchend', () => { drag = false; pd = 0; });
+}
+
+initMap('live-map-box', LVP, 'live');
+initMap('res-map-box',  RVP, 'res');
+
+// Redessiner si la taille change (rotation téléphone, etc.)
+const ro = new ResizeObserver(() => {
+  if (document.getElementById('live-map-box').classList.contains('show')) draw('live');
+  if (document.getElementById('result-card').style.display !== 'none') draw('res');
+});
+ro.observe(document.getElementById('live-map-box'));
+ro.observe(document.getElementById('res-map-box'));
+
+// ═══ CALCULER ════════════════════════════════════════════════════════════════
+function fmtDate(d) {
+  if (!d) return '—';
+  const [y,m,dd] = d.split('-');
+  return dd + ' ' + ['jan','fév','mars','avr','mai','juin','juil','août','sep','oct','nov','déc'][+m-1] + ' ' + y;
+}
+function calculate() {
+  const nom = v('nom'), prenom = v('prenom'), agent = v('agent');
+  const zone = v('zone'), culture = getCulture();
+  const dp = document.getElementById('date-plant').value;
+  const dt = document.getElementById('date-tif').value;
+  const estim = document.getElementById('sup-estim').value;
+  const notes = v('notes');
+
+  let err = [];
+  ['nom','prenom'].forEach(id => document.getElementById(id).classList.remove('err'));
+  document.getElementById('agent').classList.remove('err');
+  if (!nom || !prenom) {
+    err.push('Nom et prénom du producteur requis.');
+    ['nom','prenom'].forEach(id => document.getElementById(id).classList.add('err'));
+  }
+  if (!agent) {
+    err.push("Nom de l'agent requis.");
+    document.getElementById('agent').classList.add('err');
+  }
+  if (pts.length < 3) err.push('Min. 3 points GPS requis.');
+  if (err.length) { toast('⚠ ' + err[0], 1); return; }
+
+  const m2 = shoelace(pts), ha = (m2/10000).toFixed(4), ka = (m2/10000*30).toFixed(2);
+  const pM = perim(pts);
+  const today = new Date().toLocaleDateString('fr-FR', {day:'2-digit',month:'long',year:'numeric'});
+  lastR = {nom, prenom, agent, zone, culture, ha, ka, m2, pM, today, dp, dt, estim, notes};
+
+  document.getElementById('r-area').innerHTML = ha + '<small> ha</small>';
+  document.getElementById('r-area2').textContent = '≈ ' + ka + ' kantis  (1 ha = 30 kantis)';
+  document.getElementById('r-pts').textContent = pts.length + ' points GPS · ' + Math.round(m2) + ' m²';
+  document.getElementById('r-prod').textContent = prenom + ' ' + nom.toUpperCase();
+  document.getElementById('r-agent').textContent = agent;
+  document.getElementById('r-zone').textContent = (zone || '—') + (culture ? ' · ' + culture : '');
+  document.getElementById('r-date').textContent = today;
+  document.getElementById('r-plant').textContent = fmtDate(dp);
+  document.getElementById('r-tif').textContent = fmtDate(dt);
+  document.getElementById('r-perim').textContent = fmtM(pM);
+  document.getElementById('r-npts').textContent = pts.length + ' points';
+  document.getElementById('r-estim').textContent = estim
+    ? estim + ' ha (≈ ' + (+estim*30).toFixed(2) + ' kantis)' : 'Non renseignée';
+  document.getElementById('r-coords').innerHTML = pts.map((p,i) =>
+    '<span style="display:block">' + (i+1) + '. ' + p.lat.toFixed(6) + '°N  ' + p.lon.toFixed(6) + '°E' +
+    (p.acc ? ' <span style="color:var(--g200);font-size:10px">±' + p.acc + 'm</span>' : '') + '</span>'
+  ).join('');
+
+  document.getElementById('result-card').style.display = '';
+  document.getElementById('form-area').style.display = 'none';
+  ps(4, 'active');
+  fitDraw('res');
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+// ═══ EMAIL + TÉLÉCHARGEMENT ═══════════════════════════════════════════════════
+function sendEmail() {
+  const r = lastR;
+  const ptsText = pts.map((p,i) =>
+    '  ' + (i+1) + '. Lat ' + p.lat.toFixed(6) + ' / Lon ' + p.lon.toFixed(6) +
+    (p.acc ? ' (±' + p.acc + 'm)' : '') + ' [' + p.time + ']'
+  ).join('\n');
+
+  const full =
+'============================================\n' +
+'        FICHE DE MESURE — AGRIGPS\n' +
+'============================================\n\n' +
+'Date de mesure    : ' + r.today + '\n' +
+'Agent terrain     : ' + r.agent + '\n\n' +
+'── PRODUCTEUR ─────────────────────────────\n' +
+'Nom complet       : ' + r.prenom + ' ' + r.nom.toUpperCase() + '\n' +
+'Village / Zone    : ' + (r.zone || '—') + '\n' +
+'Culture           : ' + (r.culture || '—') + '\n\n' +
+'── MESURES ────────────────────────────────\n' +
+'Superficie mesurée: ' + r.ha + ' ha\n' +
+'En kantis (×30)   : ' + r.ka + ' kantis\n' +
+'En m²             : ' + Math.round(r.m2) + ' m²\n' +
+'Périmètre total   : ' + fmtM(r.pM) + '\n' +
+'Nb. points GPS    : ' + pts.length + '\n\n' +
+'Superficie estimée: ' + (r.estim ? r.estim + ' ha (≈ ' + (+r.estim*30).toFixed(2) + ' kantis)' : '—') + '\n\n' +
+'── DATES ──────────────────────────────────\n' +
+'Planting          : ' + fmtDate(r.dp) + '\n' +
+'TIF               : ' + fmtDate(r.dt) + '\n\n' +
+(r.notes ? '── OBSERVATIONS ───────────────────────────\n' + r.notes + '\n\n' : '') +
+'── COORDONNÉES GPS (périmètre) ─────────────\n' +
+ptsText + '\n\n' +
+'============================================\n' +
+'Généré par AgriGPS — Application hors ligne\n' +
+'============================================';
+
+  // 1. Téléchargement fichier TXT
+  try {
+    const blob = new Blob([full], {type: 'text/plain;charset=utf-8'});
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href = url;
+    a.download = 'AgriGPS_' + r.prenom + '_' + r.nom + '_' + r.today.replace(/\s/g,'_') + '.txt';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  } catch(e) { console.warn('DL failed:', e); }
+
+  // 2. Mailto résumé court
+  const short =
+'[Voir le fichier .txt joint pour les coordonnées GPS complètes]\n\n' +
+'Producteur : ' + r.prenom + ' ' + r.nom.toUpperCase() + '\n' +
+'Agent      : ' + r.agent + '\n' +
+'Zone       : ' + (r.zone || '—') + '\n' +
+'Culture    : ' + (r.culture || '—') + '\n' +
+'Date       : ' + r.today + '\n\n' +
+'Superficie : ' + r.ha + ' ha  (' + r.ka + ' kantis)\n' +
+'Périmètre  : ' + fmtM(r.pM) + '\n' +
+'Points GPS : ' + pts.length + '\n\n' +
+'Planting   : ' + fmtDate(r.dp) + '\n' +
+'TIF        : ' + fmtDate(r.dt) + '\n' +
+(r.estim ? 'Estim. prod: ' + r.estim + ' ha\n' : '') +
+(r.notes ? '\nNotes : ' + r.notes + '\n' : '') +
+'\n— Envoyé via AgriGPS —';
+
+  setTimeout(() => {
+    window.location.href = 'mailto:gillchristmidjo@gmail.com' +
+      '?subject=' + encodeURIComponent('[AgriGPS] Fiche — ' + r.prenom + ' ' + r.nom.toUpperCase() + ' — ' + r.today) +
+      '&body='    + encodeURIComponent(short);
+  }, 500);
+
+  toast('✓ Fichier téléchargé + mail ouvert');
+}
+
+function exportImg() {
+  const c = document.getElementById('res-canvas');
+  const a = document.createElement('a');
+  a.download = 'carte_champ_' + (lastR.prenom||'') + '_' + (lastR.nom||'') + '_' +
+    new Date().toISOString().slice(0,10) + '.png';
+  a.href = c.toDataURL('image/png');
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  toast('✓ Image exportée');
+}
+
+// ═══ RESET ═══════════════════════════════════════════════════════════════════
+function resetAll() {
+  if (walkOn) stopWalk();
+  pts = []; pending = null; lastR = {}; walkDist = 0; walkLast = null;
+  LVP.panX=0; LVP.panY=0; LVP.zoom=1;
+  RVP.panX=0; RVP.panY=0; RVP.zoom=1;
+  document.getElementById('result-card').style.display = 'none';
+  document.getElementById('form-area').style.display = '';
+  ['nom','prenom','agent','zone','date-plant','date-tif','sup-estim','notes','man-lat','man-lon']
+    .forEach(id => { const e = document.getElementById(id); if(e){e.value='';e.classList.remove('err');} });
+  document.getElementById('culture-sel').value = '';
+  document.getElementById('culture-libre').value = '';
+  document.getElementById('culture-libre').style.display = 'none';
+  setWS('', '🟢', 'Prêt à démarrer', 'Appuyez sur Démarrer et marchez le périmètre', '');
+  document.getElementById('walk-idle').style.display = '';
+  document.getElementById('walk-active').style.display = 'none';
+  document.querySelector('.btn-wstart').disabled = false;
+  ['wb-pts','wb-dist','wb-area'].forEach((id,i) =>
+    document.getElementById(id).textContent = ['0','0 m','—'][i]);
+  const gb = document.getElementById('gps-box');
+  if (gb) { gb.className = 'gps-box'; gb.textContent = 'Appuyez pour capturer votre position GPS.'; }
+  const ba = document.getElementById('btn-add'); if(ba) ba.disabled = true;
+  document.getElementById('gps-hdr').textContent = 'GPS';
+  document.getElementById('live-metrics').classList.remove('show');
+  document.getElementById('live-map-box').classList.remove('show');
+  switchMode('marche');
+  ps(1,'active'); ps(2,''); ps(3,''); ps(4,'');
+  renderPts();
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+// ═══ TOAST ═══════════════════════════════════════════════════════════════════
+let _tt;
+function toast(msg, warn) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.background = warn ? 'var(--danger)' : 'var(--g800)';
+  t.classList.add('show');
+  clearTimeout(_tt);
+  _tt = setTimeout(() => t.classList.remove('show'), 2400);
+}
+
+// ═══ INIT ════════════════════════════════════════════════════════════════════
+renderPts();
+prog();
+</script>
+</body>
+</html>

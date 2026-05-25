@@ -1,0 +1,15 @@
+{
+  "name": "AgriGPS — Mesure de Champs",
+  "short_name": "AgriGPS",
+  "description": "Délimitation GPS et mesure de superficie des champs agricoles. Fonctionne hors ligne.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1B5E20",
+  "theme_color": "#1B5E20",
+  "lang": "fr",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
